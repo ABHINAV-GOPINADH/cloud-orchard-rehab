@@ -1,0 +1,755 @@
+/* ========================================================================== */
+/* Cloud Orchard: Harvest Rush — Fullscreen 3D & Illustrated Styling          */
+/* ========================================================================== */
+
+.orchard-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  background: #38bdf8;
+}
+
+.orchard-backdrop {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  z-index: 1;
+}
+
+.orchard-sun-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 22%,
+    rgba(254, 249, 195, 0.22) 0%,
+    rgba(16, 185, 129, 0.04) 55%,
+    rgba(6, 78, 59, 0.14) 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+.orchard-3d-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Hidden background webcam / optional PIP preview */
+.orchard-pip-dock {
+  position: absolute;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 1rem;
+  z-index: 30;
+}
+
+.orchard-pip-dock.visible {
+  width: 168px;
+  height: 126px;
+  opacity: 0.96;
+  pointer-events: auto;
+  border: 3px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 12px 28px rgba(6, 78, 59, 0.3);
+  background: #0f172a;
+}
+
+.orchard-pip-video,
+.orchard-pip-skeleton {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.orchard-score-popup {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 1.75rem;
+  font-weight: 900;
+  text-shadow: 0 3px 0 rgba(255, 255, 255, 0.95), 0 6px 14px rgba(15, 23, 42, 0.35);
+  pointer-events: none;
+  z-index: 15;
+  animation: orchardFloatUp 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes orchardFloatUp {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -60%) scale(1.18);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -185%) scale(1);
+  }
+}
+
+.orchard-error-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+}
+
+/* ========================================================================== */
+/* Minimal Sunlit Arcade HUD                                                  */
+/* ========================================================================== */
+
+.orchard-hud-bar {
+  position: absolute;
+  top: 1.15rem;
+  left: 1.35rem;
+  right: 1.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  z-index: 25;
+  pointer-events: none;
+}
+
+.orchard-hud-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  pointer-events: auto;
+}
+
+.orchard-hud-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.3rem 1rem 0.3rem 0.35rem;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  border-radius: 9999px;
+  box-shadow: 0 8px 22px rgba(6, 78, 59, 0.18);
+}
+
+.orchard-hud-badge.gold {
+  padding: 0.38rem 1.1rem;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+}
+
+.orchard-hud-crest-img {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #f59e0b;
+}
+
+.orchard-hud-stat {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.orchard-hud-label {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #64748b;
+}
+
+.orchard-hud-val {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #064e3b;
+}
+
+.orchard-hud-val small {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.orchard-hud-badge.gold .orchard-hud-val {
+  color: #b45309;
+}
+
+.orchard-hud-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 900;
+  box-shadow: 0 6px 18px rgba(234, 88, 12, 0.42);
+}
+
+.orchard-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: auto;
+}
+
+.orchard-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2.5rem;
+  padding: 0 0.9rem;
+  border-radius: 9999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  color: #0f172a;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(6, 78, 59, 0.16);
+  transition: all 0.18s ease;
+}
+
+.orchard-tool-btn:hover {
+  background: #ffffff;
+  color: #059669;
+  transform: translateY(-1px);
+}
+
+.orchard-tool-btn.active {
+  background: #059669;
+  color: #ffffff;
+}
+
+.orchard-toast {
+  position: absolute;
+  top: 4.8rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1.15rem;
+  background: #10b981;
+  color: #ffffff;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
+  z-index: 35;
+}
+
+.orchard-guidance-pill {
+  position: absolute;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.5rem 0.6rem 0.5rem 1.3rem;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  border-radius: 9999px;
+  box-shadow: 0 10px 26px rgba(6, 78, 59, 0.22);
+  z-index: 25;
+  white-space: nowrap;
+}
+
+.orchard-guidance-msg {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.orchard-dir-chip {
+  padding: 0.35rem 0.95rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+/* ========================================================================== */
+/* Image-First Lobby                                                          */
+/* ========================================================================== */
+
+.orchard-lobby {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  padding: 1.25rem 1.5rem;
+  background: rgba(6, 78, 59, 0.14);
+  backdrop-filter: blur(4px);
+  z-index: 40;
+  overflow-y: auto;
+}
+
+.orchard-lobby-hero {
+  position: relative;
+  width: 100%;
+  max-width: 920px;
+  border-radius: 1.75rem;
+  overflow: hidden;
+  box-shadow: 0 20px 48px rgba(6, 78, 59, 0.32);
+  border: 3px solid rgba(255, 255, 255, 0.92);
+}
+
+.orchard-hero-wrap {
+  position: relative;
+  width: 100%;
+  height: 195px;
+}
+
+.orchard-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+  display: block;
+}
+
+.orchard-hero-scrim {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1.35rem 1.75rem;
+  background: linear-gradient(
+    90deg,
+    rgba(6, 78, 59, 0.9) 0%,
+    rgba(6, 78, 59, 0.52) 55%,
+    rgba(6, 78, 59, 0.1) 100%
+  );
+  color: #ffffff;
+}
+
+.orchard-kicker {
+  align-self: flex-start;
+  padding: 0.22rem 0.75rem;
+  border-radius: 9999px;
+  background: #fbbf24;
+  color: #0f172a;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.4rem;
+}
+
+.orchard-hero-scrim h1 {
+  font-size: 1.85rem;
+  font-weight: 900;
+  line-height: 1.1;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.orchard-hero-scrim p {
+  margin-top: 0.25rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #d1fae5;
+  max-width: 54ch;
+}
+
+.orchard-cam-badge {
+  position: absolute;
+  top: 0.95rem;
+  right: 1rem;
+  padding: 0.32rem 0.85rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  font-size: 0.74rem;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+}
+
+.orchard-cam-badge.ready {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.orchard-modes-row {
+  width: 100%;
+  max-width: 920px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.orchard-art-card {
+  position: relative;
+  height: 215px;
+  border-radius: 1.5rem;
+  overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  padding: 0;
+  cursor: pointer;
+  background: #065f46;
+  box-shadow: 0 12px 28px rgba(6, 78, 59, 0.22);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  text-align: left;
+}
+
+.orchard-art-card:hover {
+  transform: translateY(-4px);
+}
+
+.orchard-art-card.selected {
+  border-color: #fbbf24;
+  transform: translateY(-5px) scale(1.02);
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.44), 0 18px 38px rgba(180, 83, 9, 0.3);
+}
+
+.orchard-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s ease;
+}
+
+.orchard-art-card:hover .orchard-art-img {
+  transform: scale(1.06);
+}
+
+.orchard-art-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1rem 1.1rem;
+  background: linear-gradient(
+    to top,
+    rgba(6, 78, 59, 0.92) 0%,
+    rgba(6, 78, 59, 0.48) 48%,
+    transparent 100%
+  );
+  color: #ffffff;
+}
+
+.orchard-art-sub {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #fde047;
+}
+
+.orchard-art-title {
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1.15;
+  margin-top: 0.1rem;
+}
+
+.orchard-art-hint {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #d1fae5;
+  margin-top: 0.2rem;
+}
+
+.orchard-launch-footer {
+  width: 100%;
+  max-width: 920px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.orchard-sens-floating {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.45rem 0.55rem 0.45rem 1.1rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 20px rgba(6, 78, 59, 0.18);
+}
+
+.orchard-sens-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #334155;
+}
+
+.orchard-sens-pills {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.orchard-sens-btn {
+  border: none;
+  background: transparent;
+  padding: 0.42rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.orchard-sens-btn.active {
+  background: #059669;
+  color: #ffffff;
+}
+
+.orchard-play-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.95rem 2.35rem;
+  border: 3px solid #fef08a;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(234, 88, 12, 0.42);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.orchard-play-cta:hover {
+  transform: translateY(-2px) scale(1.02);
+}
+
+.orchard-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.95rem 1.5rem;
+  border: none;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(6, 78, 59, 0.2);
+}
+
+/* ========================================================================== */
+/* Countdown & Victory                                                        */
+/* ========================================================================== */
+
+.orchard-countdown-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 78, 59, 0.2);
+  backdrop-filter: blur(3px);
+  z-index: 45;
+  pointer-events: none;
+}
+
+.orchard-countdown-num {
+  font-size: 7.5rem;
+  font-weight: 900;
+  color: #fbbf24;
+  text-shadow: 0 6px 0 #b45309, 0 16px 35px rgba(15, 23, 42, 0.35);
+  line-height: 1;
+}
+
+.orchard-countdown-sub {
+  margin-top: 0.75rem;
+  padding: 0.45rem 1.35rem;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 9999px;
+  font-size: 0.88rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #065f46;
+}
+
+.orchard-victory-backdrop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(6, 78, 59, 0.24);
+  backdrop-filter: blur(8px);
+  z-index: 45;
+}
+
+.orchard-victory-card {
+  width: 100%;
+  max-width: 500px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(18px);
+  border: 3px solid #ffffff;
+  border-radius: 2rem;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(6, 78, 59, 0.32);
+}
+
+.orchard-victory-medallion {
+  width: 98px;
+  height: 98px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid #f59e0b;
+  box-shadow: 0 10px 28px rgba(245, 158, 11, 0.45);
+  margin-bottom: 0.85rem;
+}
+
+.orchard-victory-medallion img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.orchard-victory-tag {
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #059669;
+  background: #dcfce7;
+  padding: 0.25rem 0.85rem;
+  border-radius: 9999px;
+  margin-bottom: 0.4rem;
+}
+
+.orchard-victory-title {
+  font-size: 1.75rem;
+  font-weight: 900;
+  color: #0f172a;
+  margin-bottom: 0.7rem;
+}
+
+.orchard-stars-row {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+}
+
+.star-earned {
+  color: #f59e0b;
+  fill: #fbbf24;
+  filter: drop-shadow(0 4px 10px rgba(245, 158, 11, 0.45));
+}
+
+.star-dim {
+  color: #cbd5e1;
+}
+
+.orchard-victory-score {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 1.1rem;
+}
+
+.orchard-victory-score span {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #64748b;
+}
+
+.orchard-victory-score strong {
+  font-size: 2.5rem;
+  font-weight: 900;
+  color: #d97706;
+  line-height: 1.1;
+}
+
+.orchard-summary-pills {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.65rem;
+  margin-bottom: 1.4rem;
+}
+
+.orchard-stat-pill {
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 1rem;
+  padding: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.orchard-stat-pill span {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.orchard-stat-pill strong {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #059669;
+}
+
+.orchard-victory-actions {
+  width: 100%;
+  display: flex;
+  gap: 0.75rem;
+}
+
+@media (max-width: 820px) {
+  .orchard-modes-row {
+    grid-template-columns: 1fr;
+  }
+
+  .orchard-art-card {
+    height: 120px;
+  }
+
+  .orchard-launch-footer {
+    flex-direction: column;
+  }
+
+  .hide-sm {
+    display: none;
+  }
+
+  .orchard-guidance-pill {
+    max-width: calc(100vw - 2rem);
+    font-size: 0.8rem;
+  }
+
+  .orchard-guidance-msg {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
