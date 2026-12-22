@@ -1,0 +1,664 @@
+/* ========================================================================== */
+/* HappyMoves One-Family Design System                                        */
+/* Colours controlled via src/theme.ts (--hm-* CSS variables)                 */
+/* ========================================================================== */
+
+.hm-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  background: linear-gradient(
+    180deg,
+    var(--hm-sky-top, #9FD3FA) 0%,
+    var(--hm-peach, #FDE2C8) 65%,
+    var(--hm-cream, #FFF8EC) 100%
+  );
+}
+
+.hm-sky-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  z-index: 1;
+}
+
+.hm-3d-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Background camera / optional PIP */
+.hm-pip-dock {
+  position: absolute;
+  bottom: 1.4rem;
+  right: 1.4rem;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  z-index: 30;
+}
+
+.hm-pip-dock.visible {
+  width: 164px;
+  height: 122px;
+  opacity: 0.96;
+  pointer-events: auto;
+  background: var(--hm-white);
+  box-shadow: 0 12px 28px rgba(27, 42, 65, 0.16);
+}
+
+.hm-pip-video,
+.hm-pip-skeleton {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+/* Soft score popups */
+.hm-score-popup {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--hm-orange);
+  text-shadow: 0 2px 8px rgba(255, 255, 255, 0.95);
+  pointer-events: none;
+  z-index: 15;
+  animation: hmFloatPop 0.95s ease-out forwards;
+}
+
+@keyframes hmFloatPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -10%) scale(0.8);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -55%) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -160%) scale(1);
+  }
+}
+
+/* Soft notice modal if camera unavailable */
+.hm-soft-notice-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(255, 248, 236, 0.72);
+  backdrop-filter: blur(10px);
+  z-index: 60;
+}
+
+.hm-soft-notice-card {
+  max-width: 420px;
+  width: 100%;
+  background: var(--hm-white);
+  border-radius: 1.75rem;
+  padding: 2rem;
+  text-align: center;
+  box-shadow: 0 20px 44px rgba(27, 42, 65, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  color: var(--hm-navy);
+}
+
+/* ========================================================================== */
+/* Rule 5: In-Game Screen (Exact Layout)                                      */
+/* ========================================================================== */
+
+.hm-hud-top {
+  position: absolute;
+  top: 1.25rem;
+  left: 1.4rem;
+  right: 1.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  z-index: 25;
+  pointer-events: none;
+}
+
+.hm-hud-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  pointer-events: auto;
+}
+
+.hm-progress-box {
+  background: var(--hm-white);
+  border-radius: 1.25rem;
+  padding: 0.55rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 22px rgba(27, 42, 65, 0.1);
+}
+
+.hm-score-box {
+  background: var(--hm-cream);
+  border-radius: 1.25rem;
+  padding: 0.55rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 22px rgba(27, 42, 65, 0.1);
+}
+
+.hm-box-label {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--hm-navy-muted);
+}
+
+.hm-progress-val {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--hm-navy);
+}
+
+.hm-score-val {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--hm-orange);
+}
+
+/* Top right: round white buttons (Recenter, Camera, Sound, Mode, Restart) */
+.hm-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  pointer-events: auto;
+}
+
+.hm-circle-btn {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  border: none;
+  background: var(--hm-white);
+  color: var(--hm-navy);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(27, 42, 65, 0.12);
+  transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.hm-circle-btn:hover {
+  transform: translateY(-2px);
+  color: var(--hm-blue);
+}
+
+.hm-circle-btn.active {
+  background: var(--hm-blue);
+  color: var(--hm-white);
+}
+
+.hm-toast {
+  position: absolute;
+  top: 5.2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1.15rem;
+  border-radius: 9999px;
+  background: var(--hm-status-bg);
+  color: var(--hm-status-text);
+  font-size: 0.84rem;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(27, 42, 65, 0.12);
+  z-index: 30;
+}
+
+/* Bottom centre: one white pill with short instruction and blue action tag */
+.hm-bottom-pill {
+  position: absolute;
+  bottom: 1.35rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.5rem 0.6rem 0.5rem 1.35rem;
+  background: var(--hm-white);
+  border-radius: 9999px;
+  box-shadow: 0 12px 28px rgba(27, 42, 65, 0.14);
+  z-index: 25;
+  white-space: nowrap;
+}
+
+.hm-bottom-text {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--hm-navy);
+}
+
+.hm-action-tag {
+  padding: 0.4rem 1rem;
+  border-radius: 9999px;
+  background: var(--hm-blue);
+  color: var(--hm-white);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+/* ========================================================================== */
+/* Rule 4: Start Screen (Exact Order, Blurred Scene Behind)                   */
+/* ========================================================================== */
+
+.hm-start-backdrop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem 1.5rem;
+  background: rgba(255, 248, 236, 0.24);
+  backdrop-filter: blur(10px);
+  z-index: 40;
+  overflow-y: auto;
+}
+
+.hm-start-container {
+  width: 100%;
+  max-width: 980px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+
+/* 1. Big rounded banner */
+.hm-banner {
+  position: relative;
+  width: 100%;
+  height: 200px;
+  border-radius: 1.75rem;
+  overflow: hidden;
+  box-shadow: 0 18px 42px rgba(27, 42, 65, 0.16);
+}
+
+.hm-banner-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hm-banner-scrim {
+  position: absolute;
+  inset: 0;
+  padding: 1.25rem 1.65rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(
+    90deg,
+    rgba(27, 42, 65, 0.62) 0%,
+    rgba(27, 42, 65, 0.34) 55%,
+    rgba(27, 42, 65, 0.08) 100%
+  );
+}
+
+.hm-status-chip {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 9999px;
+  background: var(--hm-status-bg);
+  color: var(--hm-status-text);
+  font-size: 0.78rem;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(27, 42, 65, 0.12);
+}
+
+.hm-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hm-status-dot);
+}
+
+.hm-banner-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+
+.hm-yellow-tag {
+  display: inline-block;
+  padding: 0.25rem 0.8rem;
+  border-radius: 9999px;
+  background: var(--hm-gold);
+  color: var(--hm-navy);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+}
+
+.hm-banner-copy h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--hm-white);
+  line-height: 1.15;
+  text-shadow: 0 2px 10px rgba(27, 42, 65, 0.25);
+}
+
+.hm-banner-copy p {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--hm-white);
+  max-width: 56ch;
+}
+
+/* 2. Row of rounded mode cards */
+.hm-cards-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.95rem;
+}
+
+.hm-mode-card {
+  position: relative;
+  height: 190px;
+  border-radius: 1.5rem;
+  overflow: hidden;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  background: var(--hm-white);
+  box-shadow: 0 12px 28px rgba(27, 42, 65, 0.13);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.hm-mode-card:hover {
+  transform: translateY(-3px);
+}
+
+.hm-mode-card.selected {
+  box-shadow: 0 0 0 4px var(--hm-gold), 0 16px 34px rgba(255, 193, 7, 0.42);
+  transform: translateY(-4px);
+}
+
+.hm-mode-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hm-mode-card-scrim {
+  position: absolute;
+  inset: 0;
+  padding: 0.95rem 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.18rem;
+  background: linear-gradient(
+    to top,
+    rgba(27, 42, 65, 0.72) 0%,
+    rgba(27, 42, 65, 0.25) 52%,
+    transparent 100%
+  );
+}
+
+.hm-card-yellow-label {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--hm-gold);
+}
+
+.hm-mode-card-scrim strong {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--hm-white);
+  line-height: 1.2;
+}
+
+.hm-card-instruction {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--hm-cream);
+}
+
+/* 3. Bottom left sensitivity pill + Bottom right orange start button */
+.hm-start-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.hm-sens-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.38rem;
+  border-radius: 9999px;
+  background: var(--hm-white);
+  box-shadow: 0 10px 24px rgba(27, 42, 65, 0.12);
+}
+
+.hm-sens-option {
+  border: none;
+  background: transparent;
+  padding: 0.5rem 1rem;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--hm-navy);
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.hm-sens-option.active {
+  background: var(--hm-blue);
+  color: var(--hm-white);
+}
+
+.hm-start-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.9rem 2.2rem;
+  border-radius: 9999px;
+  border: none;
+  background: var(--hm-orange);
+  color: var(--hm-white);
+  font-size: 1.02rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 0 0 3px var(--hm-gold), 0 12px 26px rgba(245, 124, 0, 0.35);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.hm-start-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 4px var(--hm-gold), 0 16px 32px rgba(245, 124, 0, 0.42);
+}
+
+/* ========================================================================== */
+/* Countdown & Gentle Celebration                                             */
+/* ========================================================================== */
+
+.hm-countdown-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 248, 236, 0.32);
+  backdrop-filter: blur(6px);
+  z-index: 45;
+  pointer-events: none;
+}
+
+.hm-countdown-num {
+  font-size: 7rem;
+  font-weight: 800;
+  color: var(--hm-orange);
+  text-shadow: 0 6px 24px rgba(255, 255, 255, 0.9);
+  line-height: 1;
+}
+
+.hm-countdown-label {
+  margin-top: 0.75rem;
+  padding: 0.45rem 1.35rem;
+  border-radius: 9999px;
+  background: var(--hm-white);
+  color: var(--hm-navy);
+  font-size: 0.95rem;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(27, 42, 65, 0.12);
+}
+
+.hm-victory-box {
+  width: 100%;
+  max-width: 480px;
+  background: var(--hm-white);
+  border-radius: 2rem;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.85rem;
+  box-shadow: 0 22px 52px rgba(27, 42, 65, 0.16);
+}
+
+.hm-victory-title {
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: var(--hm-navy);
+}
+
+.hm-stars-row {
+  display: flex;
+  gap: 0.65rem;
+}
+
+.hm-star-gold {
+  color: var(--hm-orange);
+  fill: var(--hm-gold);
+}
+
+.hm-star-soft {
+  color: var(--hm-peach);
+}
+
+.hm-victory-score {
+  width: 100%;
+  align-items: center;
+}
+
+.hm-victory-metrics {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.65rem;
+  margin-top: 0.25rem;
+}
+
+.hm-metric-pill {
+  background: var(--hm-cream);
+  border-radius: 1.1rem;
+  padding: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.hm-metric-pill span {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--hm-navy-muted);
+}
+
+.hm-metric-pill strong {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--hm-blue);
+}
+
+.hm-victory-actions {
+  width: 100%;
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.hm-victory-actions .hm-start-btn {
+  flex: 1;
+}
+
+.hm-white-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.9rem 1.4rem;
+  border-radius: 9999px;
+  border: none;
+  background: var(--hm-cream);
+  color: var(--hm-navy);
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(27, 42, 65, 0.1);
+}
+
+@media (max-width: 900px) {
+  .hm-cards-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .hm-mode-card {
+    height: 150px;
+  }
+
+  .hm-start-bottom {
+    flex-direction: column;
+  }
+
+  .hm-bottom-pill {
+    max-width: calc(100vw - 2rem);
+    font-size: 0.82rem;
+  }
+
+  .hm-bottom-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

@@ -1,10 +1,8 @@
-export type OrchardMode = 'overhead' | 'wingsweep' | 'crossbody';
+export type ArmGameId = 'front' | 'sides' | 'clockwise' | 'anticlockwise';
 
 export type ReachSensitivity = 'low' | 'normal' | 'high';
 
 export type GameState = 'ready' | 'countdown' | 'playing' | 'completed';
-
-export type CollectibleKind = 'apple' | 'peach' | 'blossom' | 'starfruit' | 'crow';
 
 export interface HandCursor {
   x: number; // 0..1 normalized screen X
@@ -14,52 +12,51 @@ export interface HandCursor {
   elbowAngleDeg: number; // 0..180 elbow extension
 }
 
-export interface OrchardTarget {
+export interface StretchTarget {
   id: string;
-  kind: CollectibleKind;
-  side: 'left' | 'right' | 'center';
   x: number; // 0..1
   y: number; // 0..1
   radius: number;
   value: number;
-  /** Used in crossbody mode: destination basket side */
-  basketSide?: 'left' | 'right';
-  basketX?: number;
-  basketY?: number;
-  /** Which hand is currently carrying this fruit (crossbody mode) */
-  carriedBy?: 'left' | 'right' | null;
+  /** Which side or checkpoint step is highlighted */
+  cueSide: 'left' | 'right' | 'center' | 'both' | 'circle';
+  /** For circular modes: current checkpoint index 0..5 */
+  circleStep?: number;
+  circleTotal?: number;
 }
 
-export interface HarvestRecord {
+export interface ArmStretchRecord {
   id: number;
-  mode: OrchardMode;
+  gameId: ArmGameId;
   hand: 'left' | 'right';
   shoulderAngleDeg: number;
   elbowAngleDeg: number;
   timestamp: number;
 }
 
-export interface OrchardTelemetry {
-  mode: OrchardMode;
+export interface ArmStretchTelemetry {
+  gameId: ArmGameId;
   leftHand: HandCursor;
   rightHand: HandCursor;
-  activeTarget: OrchardTarget;
+  activeTarget: StretchTarget;
+  /** All 6 orbital nodes when playing Clockwise or Anticlockwise */
+  circleNodes: Array<{ x: number; y: number; completed: boolean; isCurrent: boolean }>;
   peakLeftShoulderDeg: number;
   peakRightShoulderDeg: number;
   symmetryBalance: number;
-  fruitsCollected: number;
+  targetsCollected: number;
   targetGoal: number;
   totalScore: number;
-  streak: number;
   feedbackMessage: string;
+  actionTag: string;
   isTrackingValid: boolean;
-  reps: HarvestRecord[];
+  reps: ArmStretchRecord[];
 }
 
-export interface StoredOrchardData {
+export interface StoredArmData {
   lastSessionDate: string;
-  mode: OrchardMode;
-  fruitsCollected: number;
+  gameId: ArmGameId;
+  targetsCollected: number;
   peakLeftShoulderDeg: number;
   peakRightShoulderDeg: number;
   symmetryBalance: number;
@@ -71,6 +68,5 @@ export interface FloatingScorePopup {
   text: string;
   x: number;
   y: number;
-  color: string;
   createdAt: number;
 }

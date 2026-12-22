@@ -1,51 +1,64 @@
 import type { Landmark } from '@/services/tracking/types';
 import type {
-  CollectibleKind,
+  ArmGameId,
+  ArmStretchRecord,
+  ArmStretchTelemetry,
   HandCursor,
-  HarvestRecord,
-  OrchardMode,
-  OrchardTarget,
-  OrchardTelemetry,
   ReachSensitivity,
-  StoredOrchardData,
+  StoredArmData,
+  StretchTarget,
 } from './types';
 
-export const TARGET_HARVEST_GOAL = 12;
-export const LOCAL_STORAGE_KEY = 'cloud_orchard_rehab_results';
+export const TARGET_GOAL = 12;
+export const CIRCLE_NODES_COUNT = 6;
+export const LOCAL_STORAGE_KEY = 'happymoves_arm_stretch_results';
 
-export interface OrchardModeMeta {
-  id: OrchardMode;
-  label: string;
-  clinicalName: string;
-  shortDesc: string;
-  movementHint: string;
+export interface ArmGameMeta {
+  id: ArmGameId;
+  title: string;
+  tag: string;
+  description: string;
+  cardInstruction: string;
+  bannerAsset: string;
   cardAsset: string;
 }
 
-export const ORCHARD_MODES: Record<OrchardMode, OrchardModeMeta> = {
-  overhead: {
-    id: 'overhead',
-    label: 'Overhead Reach',
-    clinicalName: 'Shoulder Flexion (90° → 170°)',
-    shortDesc: 'Reach high into sunlit branches to pluck ripe peaches, apples, and shoo sneaky crows.',
-    movementHint: 'Lift arm high overhead',
-    cardAsset: '/assets/mode-overhead.jpg',
+export const ARM_GAMES: Record<ArmGameId, ArmGameMeta> = {
+  front: {
+    id: 'front',
+    title: 'Sunbeam Front Reach',
+    tag: 'FRONT STRETCH',
+    description: 'Stretch your hands gently forward and upward to collect floating golden stars.',
+    cardInstruction: 'Stretch hands up in front',
+    bannerAsset: '/assets/card-front.jpg',
+    cardAsset: '/assets/card-front.jpg',
   },
-  wingsweep: {
-    id: 'wingsweep',
-    label: 'Wing Sweep',
-    clinicalName: 'Shoulder Abduction Arcs',
-    shortDesc: 'Spread your arms out wide like soaring wings to gather drifting golden blossoms.',
-    movementHint: 'Raise arms out wide to sides',
-    cardAsset: '/assets/mode-wingsweep.jpg',
+  sides: {
+    id: 'sides',
+    title: 'Breeze Wing Stretch',
+    tag: 'SIDE STRETCH',
+    description: 'Stretch your arms calmly out to your sides to reach warm golden orbs.',
+    cardInstruction: 'Stretch arms to both sides',
+    bannerAsset: '/assets/card-sides.jpg',
+    cardAsset: '/assets/card-sides.jpg',
   },
-  crossbody: {
-    id: 'crossbody',
-    label: 'Cross-Body',
-    clinicalName: 'Horizontal Adduction',
-    shortDesc: 'Pick glowing fruit on one side and reach across your chest to drop it in the opposite basket.',
-    movementHint: 'Reach across body to basket',
-    cardAsset: '/assets/mode-crossbody.jpg',
+  clockwise: {
+    id: 'clockwise',
+    title: 'Clockwise Sky Spin',
+    tag: 'CLOCKWISE ROTATION',
+    description: 'Rotate your stretched hands slowly in smooth clockwise circles.',
+    cardInstruction: 'Circle hands clockwise',
+    bannerAsset: '/assets/card-clockwise.jpg',
+    cardAsset: '/assets/card-clockwise.jpg',
+  },
+  anticlockwise: {
+    id: 'anticlockwise',
+    title: 'Anticlockwise Breeze Spin',
+    tag: 'ANTICLOCKWISE ROTATION',
+    description: 'Rotate your stretched hands slowly in gentle anticlockwise circles.',
+    cardInstruction: 'Circle hands anticlockwise',
+    bannerAsset: '/assets/card-anticlockwise.jpg',
+    cardAsset: '/assets/card-anticlockwise.jpg',
   },
 };
 
@@ -56,26 +69,18 @@ export function calculateDistance(
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-/**
- * Computes shoulder elevation angle (0° arm down at side -> 90° horizontal -> 180° straight overhead).
- */
 export function calculateShoulderElevation(
   shoulder: Landmark,
   elbow: Landmark
 ): number {
   const vx = elbow.x - shoulder.x;
-  const vy = elbow.y - shoulder.y; // +y is downward
+  const vy = elbow.y - shoulder.y;
   const mag = Math.hypot(vx, vy);
   if (mag < 0.01) return 0;
-
-  // Dot product with straight-down vector (0, 1): cos(theta) = vy / mag
   const cosTheta = Math.max(-1, Math.min(1, vy / mag));
   return Math.round((Math.acos(cosTheta) * 180) / Math.PI);
 }
 
-/**
- * Computes elbow extension angle (0° fully bent -> 180° fully straight).
- */
 export function calculateElbowAngle(
   shoulder: Landmark,
   elbow: Landmark,
@@ -88,7 +93,6 @@ export function calculateElbowAngle(
   const magU = Math.hypot(ux, uy);
   const magW = Math.hypot(wx, wy);
   if (magU < 0.01 || magW < 0.01) return 180;
-
   const dot = ux * wx + uy * wy;
   const cosA = Math.max(-1, Math.min(1, dot / (magU * magW)));
   return Math.round((Math.acos(cosA) * 180) / Math.PI);
@@ -100,214 +104,241 @@ export function calculateSymmetry(leftPeak: number, rightPeak: number): number {
   return Math.max(0, Math.min(100, Math.round((1 - diff / denom) * 100)));
 }
 
-let nextTargetId = 1;
-export function createOrchardTarget(
-  mode: OrchardMode,
+/** Generates the 6 orbital points for clockwise or anticlockwise rotation */
+export function getCircleNodePosition(
+  gameId: 'clockwise' | 'anticlockwise',
   stepIndex: number
-): OrchardTarget {
-  const isLeft = stepIndex % 2 === 0;
-  const side: 'left' | 'right' = isLeft ? 'left' : 'right';
+): { x: number; y: number } {
+  const step = ((stepIndex % CIRCLE_NODES_COUNT) + CIRCLE_NODES_COUNT) % CIRCLE_NODES_COUNT;
+  const dir = gameId === 'clockwise' ? 1 : -1;
+  // Screen space (+x right, +y down): -PI/2 is 12 o'clock; +angle moves clockwise
+  const angle = -Math.PI / 2 + dir * ((Math.PI * 2 * step) / CIRCLE_NODES_COUNT);
+  return {
+    x: 0.5 + Math.cos(angle) * 0.20,
+    y: 0.48 + Math.sin(angle) * 0.22,
+  };
+}
 
-  if (mode === 'wingsweep') {
-    const x = isLeft ? 0.16 : 0.84;
-    const y = 0.36 + (stepIndex % 3) * 0.1;
-    const kind: CollectibleKind = stepIndex % 3 === 0 ? 'starfruit' : 'blossom';
+let nextTargetSeq = 1;
+export function createStretchTarget(gameId: ArmGameId, stepIndex: number): StretchTarget {
+  if (gameId === 'clockwise' || gameId === 'anticlockwise') {
+    const pos = getCircleNodePosition(gameId, stepIndex);
     return {
-      id: `target-${nextTargetId++}`,
-      kind,
-      side,
-      x,
-      y,
+      id: `target-${nextTargetSeq++}`,
+      x: pos.x,
+      y: pos.y,
       radius: 0.095,
       value: 50,
+      cueSide: 'circle',
+      circleStep: stepIndex % CIRCLE_NODES_COUNT,
+      circleTotal: CIRCLE_NODES_COUNT,
     };
   }
 
-  if (mode === 'crossbody') {
-    const basketSide: 'left' | 'right' = isLeft ? 'right' : 'left';
+  if (gameId === 'sides') {
+    const isLeft = stepIndex % 2 === 0;
+    const heights = [0.44, 0.34, 0.52];
+    const y = heights[Math.floor(stepIndex / 2) % heights.length];
     return {
-      id: `target-${nextTargetId++}`,
-      kind: isLeft ? 'peach' : 'apple',
-      side,
-      x: isLeft ? 0.21 : 0.79,
-      y: 0.44,
-      radius: 0.09,
-      value: 80,
-      basketSide,
-      basketX: basketSide === 'left' ? 0.20 : 0.80,
-      basketY: 0.70,
-      carriedBy: null,
+      id: `target-${nextTargetSeq++}`,
+      x: isLeft ? 0.17 : 0.83,
+      y,
+      radius: 0.098,
+      value: 50,
+      cueSide: isLeft ? 'left' : 'right',
     };
   }
 
-  // 'overhead' mode: high branch fruits + occasional sneaky crow!
-  const isCrow = stepIndex > 0 && stepIndex % 4 === 3;
-  const x = stepIndex % 3 === 2 ? 0.5 : isLeft ? 0.27 : 0.73;
-  const y = isCrow ? 0.24 : 0.19 + (stepIndex % 2) * 0.08;
-  const kind: CollectibleKind = isCrow ? 'crow' : isLeft ? 'apple' : 'peach';
-
+  // 'front': stretching upward to the front sky
+  const positions: Array<{ x: number; y: number; cue: 'left' | 'right' | 'center' }> = [
+    { x: 0.36, y: 0.28, cue: 'left' },
+    { x: 0.64, y: 0.28, cue: 'right' },
+    { x: 0.50, y: 0.20, cue: 'center' },
+    { x: 0.34, y: 0.36, cue: 'left' },
+    { x: 0.66, y: 0.36, cue: 'right' },
+    { x: 0.50, y: 0.26, cue: 'center' },
+  ];
+  const slot = positions[stepIndex % positions.length];
   return {
-    id: `target-${nextTargetId++}`,
-    kind,
-    side: stepIndex % 3 === 2 ? 'center' : side,
-    x,
-    y,
-    radius: 0.095,
-    value: isCrow ? 75 : 50,
+    id: `target-${nextTargetSeq++}`,
+    x: slot.x,
+    y: slot.y,
+    radius: 0.098,
+    value: 50,
+    cueSide: slot.cue,
   };
 }
 
 /* ========================================================================== */
-/* Web Audio Sound Synthesizer                                                */
+/* Soft Background Music + Gentle Chimes (Web Audio API)                      */
 /* ========================================================================== */
 
-let sharedAudioCtx: AudioContext | null = null;
+let sharedCtx: AudioContext | null = null;
+let bgMusicTimer: number | null = null;
+let bgNoteStep = 0;
 
-function getAudioContext(): AudioContext | null {
+function getAudioCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
-  if (!sharedAudioCtx) {
+  if (!sharedCtx) {
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (AudioCtx) sharedAudioCtx = new AudioCtx();
+    if (AudioCtx) sharedCtx = new AudioCtx();
   }
-  if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
-    void sharedAudioCtx.resume();
+  if (sharedCtx && sharedCtx.state === 'suspended') {
+    void sharedCtx.resume();
   }
-  return sharedAudioCtx;
+  return sharedCtx;
 }
 
-export function playCountdownBeep(isHigh = false): void {
+const CALM_PAD_NOTES = [261.63, 329.63, 392.0, 440.0, 392.0, 329.63, 293.66, 392.0]; // Soft C-major pentatonic
+
+export function startAmbientMusic(): void {
+  if (bgMusicTimer !== null) return;
+  const playNote = () => {
+    try {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const freq = CALM_PAD_NOTES[bgNoteStep % CALM_PAD_NOTES.length];
+      bgNoteStep += 1;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+
+      // Ultra-soft gentle fade in & out
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.025, now + 0.4);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 1.85);
+    } catch {
+      // Ignore
+    }
+  };
+  playNote();
+  bgMusicTimer = window.setInterval(playNote, 1300);
+}
+
+export function stopAmbientMusic(): void {
+  if (bgMusicTimer !== null) {
+    clearInterval(bgMusicTimer);
+    bgMusicTimer = null;
+  }
+}
+
+export function playSoftTick(isFinal = false): void {
   try {
-    const ctx = getAudioContext();
+    const ctx = getAudioCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(isHigh ? 880 : 440, now);
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + (isHigh ? 0.34 : 0.18));
+    osc.frequency.setValueAtTime(isFinal ? 659.25 : 440, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.07, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.36);
+    osc.stop(now + 0.3);
   } catch {
     // Ignore
   }
 }
 
-export function playPluckSound(isBonus = false): void {
+export function playGentleChime(): void {
   try {
-    const ctx = getAudioContext();
+    const ctx = getAudioCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(isBonus ? 660 : 520, now);
-    osc.frequency.exponentialRampToValueAtTime(isBonus ? 1320 : 1040, now + 0.12);
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.24);
-  } catch {
-    // Ignore
-  }
-}
-
-export function playBasketDropSound(): void {
-  try {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [587.33, 880].forEach((freq, idx) => {
+    [523.25, 783.99].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.06);
-      gain.gain.setValueAtTime(0.15, now + idx * 0.06);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.28);
+      osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.07);
+      gain.gain.linearRampToValueAtTime(0.08, now + idx * 0.07 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 0.42);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(now + idx * 0.06);
-      osc.stop(now + idx * 0.06 + 0.3);
+      osc.start(now + idx * 0.07);
+      osc.stop(now + idx * 0.07 + 0.45);
     });
   } catch {
     // Ignore
   }
 }
 
-export function playVictoryFanfare(): void {
+export function playGentleVictory(): void {
   try {
-    const ctx = getAudioContext();
+    const ctx = getAudioCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
     [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.09);
-      gain.gain.setValueAtTime(0, now + idx * 0.09);
-      gain.gain.linearRampToValueAtTime(0.16, now + idx * 0.09 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.42);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.11);
+      gain.gain.linearRampToValueAtTime(0.08, now + idx * 0.11 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.55);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(now + idx * 0.09);
-      osc.stop(now + idx * 0.09 + 0.46);
+      osc.start(now + idx * 0.11);
+      osc.stop(now + idx * 0.11 + 0.6);
     });
   } catch {
     // Ignore
   }
 }
 
-/* ========================================================================== */
-/* Persistence                                                                */
-/* ========================================================================== */
-
-export function saveOrchardResults(data: StoredOrchardData): void {
+export function saveArmResults(data: StoredArmData): void {
   try {
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
   } catch {
-    // Ignore quota errors
+    // Ignore
   }
 }
 
 /* ========================================================================== */
-/* Cloud Orchard Tracker State Machine                                        */
+/* Smooth 4-Game Arm Stretch & Rotation Tracker                               */
 /* ========================================================================== */
 
-export class CloudOrchardTracker {
-  mode: OrchardMode = 'overhead';
+export class ArmStretchTracker {
+  gameId: ArmGameId = 'front';
   sensitivity: ReachSensitivity = 'normal';
   soundEnabled = true;
 
   leftHand: HandCursor = {
-    x: 0.32,
-    y: 0.65,
+    x: 0.35,
+    y: 0.58,
     visible: false,
     shoulderAngleDeg: 0,
     elbowAngleDeg: 180,
   };
 
   rightHand: HandCursor = {
-    x: 0.68,
-    y: 0.65,
+    x: 0.65,
+    y: 0.58,
     visible: false,
     shoulderAngleDeg: 0,
     elbowAngleDeg: 180,
   };
 
-  activeTarget: OrchardTarget = createOrchardTarget('overhead', 0);
+  activeTarget: StretchTarget = createStretchTarget('front', 0);
 
   peakLeftShoulderDeg = 0;
   peakRightShoulderDeg = 0;
-  fruitsCollected = 0;
+  targetsCollected = 0;
   totalScore = 0;
-  streak = 0;
-  reps: HarvestRecord[] = [];
+  reps: ArmStretchRecord[] = [];
 
   private stepIndex = 0;
   private neutralShoulderY = 0.62;
@@ -316,8 +347,8 @@ export class CloudOrchardTracker {
   private lastMidShoulderY = 0.62;
   private lastTorsoSpan = 0.22;
 
-  setMode(mode: OrchardMode): void {
-    this.mode = mode;
+  setGame(gameId: ArmGameId): void {
+    this.gameId = gameId;
     this.reset();
   }
 
@@ -329,33 +360,29 @@ export class CloudOrchardTracker {
 
   reset(): void {
     this.stepIndex = 0;
-    this.activeTarget = createOrchardTarget(this.mode, 0);
+    this.activeTarget = createStretchTarget(this.gameId, 0);
     this.peakLeftShoulderDeg = 0;
     this.peakRightShoulderDeg = 0;
-    this.fruitsCollected = 0;
+    this.targetsCollected = 0;
     this.totalScore = 0;
-    this.streak = 0;
     this.reps = [];
     this.calibrated = false;
   }
 
-  /** Keyboard/Mouse fallback helper so anyone can test without a camera */
   setSimulatedHand(hand: 'left' | 'right', nx: number, ny: number): void {
-    const target = hand === 'left' ? this.leftHand : this.rightHand;
-    target.x = Math.max(0.08, Math.min(0.92, nx));
-    target.y = Math.max(0.1, Math.min(0.88, ny));
-    target.visible = true;
-    target.shoulderAngleDeg = Math.round(Math.max(15, Math.min(170, (1 - ny) * 180)));
+    const cursor = hand === 'left' ? this.leftHand : this.rightHand;
+    cursor.x = Math.max(0.08, Math.min(0.92, nx));
+    cursor.y = Math.max(0.10, Math.min(0.88, ny));
+    cursor.visible = true;
+    cursor.shoulderAngleDeg = Math.round(Math.max(15, Math.min(170, (1 - ny) * 180)));
   }
 
   update(
     landmarks: Landmark[] | undefined,
     isPlaying: boolean,
-    onHarvest?: (x: number, y: number, streak: number, score: number, kind: CollectibleKind) => void
-  ): OrchardTelemetry {
-    const hasUpperBody = landmarks && landmarks.length >= 17;
-
-    if (hasUpperBody) {
+    onCollect?: (x: number, y: number, score: number) => void
+  ): ArmStretchTelemetry {
+    if (landmarks && landmarks.length >= 17) {
       const ls = landmarks[11];
       const rs = landmarks[12];
       const le = landmarks[13];
@@ -377,50 +404,61 @@ export class CloudOrchardTracker {
           this.calibrated = true;
         }
 
-        const reachGain =
-          this.sensitivity === 'low' ? 0.85 : this.sensitivity === 'high' ? 1.38 : 1.1;
+        // Calm, smooth sensitivity gain
+        const gain =
+          this.sensitivity === 'low' ? 0.78 : this.sensitivity === 'high' ? 1.28 : 1.0;
 
-        const mapHand = (wrist: Landmark, shoulder: Landmark, elbow: Landmark, cursor: HandCursor) => {
+        const mapCursor = (
+          wrist: Landmark,
+          shoulder: Landmark,
+          elbow: Landmark,
+          cursor: HandCursor
+        ) => {
           const vis = wrist.visibility === undefined || wrist.visibility >= 0.35;
           cursor.visible = vis;
           if (!vis) return;
 
-          // Mirrored X centered gently on torso
           const mirroredX = 1 - wrist.x;
           const dx = (mirroredX - midShoulderX) / Math.max(0.14, this.neutralTorsoSpan);
-          const rawScreenX = 0.5 + dx * 0.24 * reachGain;
-
-          // Y mapped relative to shoulder line so overhead reach hits top comfortably
           const dy = (wrist.y - this.neutralShoulderY) / Math.max(0.14, this.neutralTorsoSpan);
-          const rawScreenY = 0.60 + dy * 0.28 * reachGain;
 
-          const targetX = Math.max(0.08, Math.min(0.92, rawScreenX));
-          const targetY = Math.max(0.11, Math.min(0.88, rawScreenY));
+          // Centered comfortable screen span with smooth clamping
+          const rawX = 0.5 + dx * 0.24 * gain;
+          const rawY = 0.56 + dy * 0.28 * gain;
 
-          // Smooth EMA cursor glide
-          const smoothAlpha = 0.24;
+          const targetX = Math.max(0.08, Math.min(0.92, rawX));
+          const targetY = Math.max(0.10, Math.min(0.88, rawY));
+
+          // Slow, calm EMA smoothing (0.14) — nothing sudden
+          const smoothAlpha = 0.14;
           cursor.x += (targetX - cursor.x) * smoothAlpha;
           cursor.y += (targetY - cursor.y) * smoothAlpha;
           cursor.shoulderAngleDeg = calculateShoulderElevation(shoulder, elbow);
           cursor.elbowAngleDeg = calculateElbowAngle(shoulder, elbow, wrist);
         };
 
-        mapHand(lw, ls, le, this.leftHand);
-        mapHand(rw, rs, re, this.rightHand);
+        mapCursor(lw, ls, le, this.leftHand);
+        mapCursor(rw, rs, re, this.rightHand);
       }
     }
 
-    const validTracking = this.leftHand.visible || this.rightHand.visible;
-
-    if (!validTracking) {
-      return this.buildTelemetry(false, 'Sit or stand in view so both shoulders and hands are visible!');
+    const valid = this.leftHand.visible || this.rightHand.visible;
+    if (!valid) {
+      return this.buildTelemetry(
+        false,
+        'Position your arms gently in view to start.',
+        'POSITION ARMS'
+      );
     }
 
     if (!isPlaying) {
-      return this.buildTelemetry(true, ORCHARD_MODES[this.mode].shortDesc);
+      return this.buildTelemetry(
+        true,
+        ARM_GAMES[this.gameId].description,
+        ARM_GAMES[this.gameId].tag
+      );
     }
 
-    // Track peak angles silently
     if (this.leftHand.visible && this.leftHand.shoulderAngleDeg > this.peakLeftShoulderDeg) {
       this.peakLeftShoulderDeg = this.leftHand.shoulderAngleDeg;
     }
@@ -428,135 +466,137 @@ export class CloudOrchardTracker {
       this.peakRightShoulderDeg = this.rightHand.shoulderAngleDeg;
     }
 
-    const feedbackMessage = this.processCollisions(onHarvest);
-    return this.buildTelemetry(true, feedbackMessage);
+    const { msg, tag } = this.checkTargets(onCollect);
+    return this.buildTelemetry(true, msg, tag);
   }
 
-  private processCollisions(
-    onHarvest?: (x: number, y: number, streak: number, score: number, kind: CollectibleKind) => void
-  ): string {
+  private checkTargets(
+    onCollect?: (x: number, y: number, score: number) => void
+  ): { msg: string; tag: string } {
     const t = this.activeTarget;
-    const hitRadius = t.radius + 0.055;
+    const hitRadius = t.radius + 0.06;
 
     const leftDist = this.leftHand.visible ? calculateDistance(this.leftHand, t) : 99;
     const rightDist = this.rightHand.visible ? calculateDistance(this.rightHand, t) : 99;
 
-    // Cross-body mode uses Pick -> Carry Across -> Drop in Basket
-    if (this.mode === 'crossbody' && t.basketX !== undefined && t.basketY !== undefined) {
-      if (!t.carriedBy) {
-        if (leftDist < hitRadius || rightDist < hitRadius) {
-          t.carriedBy = leftDist <= rightDist ? 'left' : 'right';
-          if (this.soundEnabled) playPluckSound(false);
-          return `Fruit grabbed! Carry it across into the ${t.basketSide?.toUpperCase()} basket!`;
-        }
-        return `Reach across to pluck the ${t.kind} on the ${t.side.toUpperCase()} side!`;
-      } else {
-        const carrier = t.carriedBy === 'left' ? this.leftHand : this.rightHand;
-        t.x = carrier.x;
-        t.y = carrier.y;
-        const distBasket = calculateDistance(carrier, { x: t.basketX, y: t.basketY });
-
-        if (distBasket < 0.13) {
-          return this.completeHarvest(t.carriedBy, t.basketX, t.basketY, onHarvest, true);
-        }
-        return `Keep reaching across — drop it into the glowing ${t.basketSide?.toUpperCase()} basket!`;
-      }
-    }
-
-    // Overhead & Wing Sweep direct touch capture
-    const leftHit = leftDist < hitRadius;
-    const rightHit = rightDist < hitRadius;
-
-    if (leftHit || rightHit) {
+    if (leftDist < hitRadius || rightDist < hitRadius) {
       const usedHand: 'left' | 'right' = leftDist <= rightDist ? 'left' : 'right';
-      return this.completeHarvest(usedHand, t.x, t.y, onHarvest, false);
-    }
+      this.targetsCollected += 1;
+      const earned = t.value;
+      this.totalScore += earned;
 
-    if (this.mode === 'overhead') {
-      if (t.kind === 'crow') {
-        return 'Reach high up to shoo the cheeky crow away!';
+      if (this.soundEnabled) {
+        if (this.targetsCollected >= TARGET_GOAL) playGentleVictory();
+        else playGentleChime();
       }
-      return t.side === 'center'
-        ? 'Lift either arm high overhead to pluck the golden fruit!'
-        : `Lift your ${t.side.toUpperCase()} arm high to pluck the ${t.kind}!`;
-    }
 
-    return `Spread your ${t.side.toUpperCase()} arm out wide to catch the glowing ${t.kind}!`;
-  }
+      onCollect?.(t.x, t.y, earned);
 
-  private completeHarvest(
-    hand: 'left' | 'right',
-    fx: number,
-    fy: number,
-    onHarvest?: (x: number, y: number, streak: number, score: number, kind: CollectibleKind) => void,
-    isBasket = false
-  ): string {
-    const kind = this.activeTarget.kind;
-    const baseVal = this.activeTarget.value;
-    this.fruitsCollected += 1;
-    this.streak += 1;
-    const earned = baseVal + Math.min(75, (this.streak - 1) * 15);
-    this.totalScore += earned;
+      const cursor = usedHand === 'left' ? this.leftHand : this.rightHand;
+      this.reps = [
+        {
+          id: this.targetsCollected,
+          gameId: this.gameId,
+          hand: usedHand,
+          shoulderAngleDeg: cursor.shoulderAngleDeg,
+          elbowAngleDeg: cursor.elbowAngleDeg,
+          timestamp: Date.now(),
+        },
+        ...this.reps,
+      ].slice(0, 15);
 
-    if (this.soundEnabled) {
-      if (this.fruitsCollected >= TARGET_HARVEST_GOAL) {
-        playVictoryFanfare();
-      } else if (isBasket) {
-        playBasketDropSound();
-      } else {
-        playPluckSound(kind === 'crow' || kind === 'starfruit');
+      this.persist();
+
+      this.stepIndex += 1;
+      this.activeTarget = createStretchTarget(this.gameId, this.stepIndex);
+
+      if (this.gameId === 'clockwise') {
+        return { msg: 'Lovely circle! Keep rotating clockwise gently.', tag: 'CLOCKWISE' };
       }
+      if (this.gameId === 'anticlockwise') {
+        return { msg: 'Smooth turn! Keep circling anticlockwise.', tag: 'ANTICLOCKWISE' };
+      }
+      return { msg: 'Almost there! Stretch gently to the next gold star.', tag: 'NICE REACH' };
     }
 
-    onHarvest?.(fx, fy, this.streak, earned, kind);
+    // Gentle, kind coaching prompts (no harsh words ever)
+    if (this.gameId === 'clockwise') {
+      return {
+        msg: 'Rotate your stretched hands slowly clockwise toward the glowing orb.',
+        tag: 'TURN CLOCKWISE',
+      };
+    }
+    if (this.gameId === 'anticlockwise') {
+      return {
+        msg: 'Rotate your stretched hands slowly anticlockwise toward the gold orb.',
+        tag: 'TURN ANTICLOCKWISE',
+      };
+    }
+    if (this.gameId === 'sides') {
+      const side = t.cueSide === 'left' ? 'LEFT' : 'RIGHT';
+      return {
+        msg: `Stretch your ${side.toLowerCase()} arm gently out to the ${side.toLowerCase()} side.`,
+        tag: `STRETCH ${side}`,
+      };
+    }
 
-    const cursor = hand === 'left' ? this.leftHand : this.rightHand;
-    this.reps = [
-      {
-        id: this.fruitsCollected,
-        mode: this.mode,
-        hand,
-        shoulderAngleDeg: cursor.shoulderAngleDeg,
-        elbowAngleDeg: cursor.elbowAngleDeg,
-        timestamp: Date.now(),
-      },
-      ...this.reps,
-    ].slice(0, 15);
-
-    this.persist();
-
-    this.stepIndex += 1;
-    this.activeTarget = createOrchardTarget(this.mode, this.stepIndex);
-
-    return kind === 'crow'
-      ? `SHOOED CROW! +${earned} PTS!`
-      : `HARVESTED! +${earned} PTS! Reach for the next ${this.activeTarget.side.toUpperCase()} target!`;
-  }
-
-  buildTelemetry(isTrackingValid: boolean, feedbackMessage: string): OrchardTelemetry {
+    // 'front'
+    if (t.cueSide === 'center') {
+      return {
+        msg: 'Stretch your hands smoothly up toward the front sky.',
+        tag: 'STRETCH UP FRONT',
+      };
+    }
+    const side = t.cueSide === 'left' ? 'LEFT' : 'RIGHT';
     return {
-      mode: this.mode,
+      msg: `Stretch your ${side.toLowerCase()} hand gently forward and upward.`,
+      tag: `REACH ${side} FRONT`,
+    };
+  }
+
+  buildTelemetry(
+    isTrackingValid: boolean,
+    feedbackMessage: string,
+    actionTag: string
+  ): ArmStretchTelemetry {
+    const circleNodes: ArmStretchTelemetry['circleNodes'] = [];
+    if (this.gameId === 'clockwise' || this.gameId === 'anticlockwise') {
+      const currentLoopStep = this.stepIndex % CIRCLE_NODES_COUNT;
+      for (let i = 0; i < CIRCLE_NODES_COUNT; i++) {
+        const pos = getCircleNodePosition(this.gameId, i);
+        circleNodes.push({
+          x: pos.x,
+          y: pos.y,
+          completed: i < currentLoopStep,
+          isCurrent: i === currentLoopStep,
+        });
+      }
+    }
+
+    return {
+      gameId: this.gameId,
       leftHand: { ...this.leftHand },
       rightHand: { ...this.rightHand },
       activeTarget: { ...this.activeTarget },
+      circleNodes,
       peakLeftShoulderDeg: this.peakLeftShoulderDeg,
       peakRightShoulderDeg: this.peakRightShoulderDeg,
       symmetryBalance: calculateSymmetry(this.peakLeftShoulderDeg, this.peakRightShoulderDeg),
-      fruitsCollected: this.fruitsCollected,
-      targetGoal: TARGET_HARVEST_GOAL,
+      targetsCollected: this.targetsCollected,
+      targetGoal: TARGET_GOAL,
       totalScore: this.totalScore,
-      streak: this.streak,
       feedbackMessage,
+      actionTag,
       isTrackingValid,
       reps: this.reps,
     };
   }
 
   private persist(): void {
-    saveOrchardResults({
+    saveArmResults({
       lastSessionDate: new Date().toISOString(),
-      mode: this.mode,
-      fruitsCollected: this.fruitsCollected,
+      gameId: this.gameId,
+      targetsCollected: this.targetsCollected,
       peakLeftShoulderDeg: this.peakLeftShoulderDeg,
       peakRightShoulderDeg: this.peakRightShoulderDeg,
       symmetryBalance: calculateSymmetry(this.peakLeftShoulderDeg, this.peakRightShoulderDeg),
